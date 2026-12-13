@@ -449,12 +449,65 @@
       <!-- Current Reading & Photo (Gallery + Camera) -->
       <div class="photo-field">
         <label>Current Reading (New)</label>
-        <input type="number" id="currReading" placeholder="e.g. 1320" oninput="calcTotal()">
+        <input type="number" id="currReading" placeholder="e.g. 1320" oninput="syncMonth2Prev(); calcTotal()">
         <div class="upload-btn-wrap">
           <button type="button" class="btn-upload">📷 Gallery / Camera Proof</button>
           <input type="file" accept="image/*" id="currPhotoInput" onchange="previewImage(this, 'currImgPreview')">
         </div>
         <img id="currImgPreview" class="img-preview" alt="Current Meter Preview">
+      </div>
+
+      <!-- 2-Month Combined Toggle -->
+      <div class="full-width" style="background:rgba(16,185,129,0.08); border:1px dashed var(--accent); border-radius:8px; padding:10px 12px;">
+        <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:12.5px; color:var(--accent); cursor:pointer; font-weight:700;">
+          <input type="checkbox" id="twoMonthMode" onchange="toggleTwoMonthMode()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
+          <span>➕ Add 2nd Month Reading (2 Months Combined Bill)</span>
+        </label>
+      </div>
+
+      <!-- Month 2 Section -->
+      <div id="month2Section" class="full-width" style="display:none; background:rgba(11,17,32,0.7); border:1px solid var(--border); border-radius:10px; padding:12px;">
+        <div style="font-size:11px; font-weight:800; color:#f59e0b; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">⚡ 2nd Month Details</div>
+        <div class="form-grid">
+          <div>
+            <label>2nd Month</label>
+            <select id="billMonth2" onchange="calcTotal()">
+              <option>January</option><option>February</option><option>March</option><option>April</option>
+              <option>May</option><option>June</option><option>July</option><option>August</option>
+              <option>September</option><option>October</option><option>November</option><option>December</option>
+            </select>
+          </div>
+          <div>
+            <label>2nd Year</label>
+            <select id="billYear2" onchange="calcTotal()"></select>
+          </div>
+          <div class="photo-field">
+            <label>2nd Month Old Reading</label>
+            <input type="number" id="prevReading2" placeholder="e.g. 1320" oninput="calcTotal()">
+            <div class="upload-btn-wrap">
+              <button type="button" class="btn-upload">📷 Proof (Optional)</button>
+              <input type="file" accept="image/*" id="prevPhotoInput2" onchange="previewImage(this, 'prevImgPreview2')">
+            </div>
+            <img id="prevImgPreview2" class="img-preview" alt="2nd Old Meter">
+          </div>
+          <div class="photo-field">
+            <label>2nd Month New Reading</label>
+            <input type="number" id="currReading2" placeholder="e.g. 1450" oninput="calcTotal()">
+            <div class="upload-btn-wrap">
+              <button type="button" class="btn-upload">📷 Proof (Optional)</button>
+              <input type="file" accept="image/*" id="currPhotoInput2" onchange="previewImage(this, 'currImgPreview2')">
+            </div>
+            <img id="currImgPreview2" class="img-preview" alt="2nd New Meter">
+          </div>
+          <div class="full-width">
+            <label>2nd Month Room Rent (₹)</label>
+            <input type="number" id="baseRent2" value="6000" oninput="calcTotal()">
+            <label style="display:flex; align-items:center; gap:7px; margin-top:8px; text-transform:none; font-size:12px; color:#10b981; cursor:pointer; font-weight:600;">
+              <input type="checkbox" id="rentPaid2" onchange="calcTotal()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
+              <span>2nd Month Room Rent Already Paid</span>
+            </label>
+          </div>
+        </div>
       </div>
 
       <div>
@@ -471,9 +524,14 @@
         </label>
       </div>
 
-      <div class="full-width">
+      <div>
         <label>Extra / Water Charge (₹)</label>
         <input type="number" id="extraCharge" value="0" oninput="calcTotal()">
+      </div>
+
+      <div>
+        <label style="color:#f59e0b;">Previous Pending / Baaki (₹)</label>
+        <input type="number" id="prevPending" value="0" placeholder="0" oninput="calcTotal()">
       </div>
     </div>
 
@@ -494,6 +552,10 @@
       <div class="summary-row" id="rowExtra" style="display:none;">
         <span>Other Charges:</span>
         <span id="lblExtra">₹0</span>
+      </div>
+      <div class="summary-row" id="rowPending" style="display:none; color:#f59e0b; font-weight:600;">
+        <span>Previous Pending (Baaki):</span>
+        <span id="lblPending">₹0</span>
       </div>
       <div class="summary-row total">
         <span>TOTAL DUE:</span>
@@ -570,6 +632,8 @@
 
   let prevPhotoData = "";
   let currPhotoData = "";
+  let prevPhotoData2 = "";
+  let currPhotoData2 = "";
   let cachedRecords = {};
 
   function toggleAuthMode() {
@@ -640,16 +704,44 @@
   });
 
   const yearSelect = document.getElementById('billYear');
+  const yearSelect2 = document.getElementById('billYear2');
   for (let y = 2025; y <= 2035; y++) {
     let opt = document.createElement('option');
-    opt.value = y;
-    opt.textContent = y;
+    opt.value = y; opt.textContent = y;
     yearSelect.appendChild(opt);
+    let opt2 = document.createElement('option');
+    opt2.value = y; opt2.textContent = y;
+    yearSelect2.appendChild(opt2);
   }
   yearSelect.value = new Date().getFullYear();
+  yearSelect2.value = new Date().getFullYear();
 
   const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  document.getElementById('billMonth').value = months[new Date().getMonth()];
+  const nowM = new Date().getMonth();
+  document.getElementById('billMonth').value = months[nowM];
+  document.getElementById('billMonth2').value = months[(nowM + 1) % 12];
+  if (nowM === 11) yearSelect2.value = new Date().getFullYear() + 1;
+
+  function syncMonth2Prev() {
+    if (!document.getElementById('twoMonthMode').checked) return;
+    const c1 = document.getElementById('currReading').value;
+    const p2 = document.getElementById('prevReading2');
+    if (c1 && (!p2.dataset.edited || !p2.value)) p2.value = c1;
+  }
+
+  function toggleTwoMonthMode() {
+    const on = document.getElementById('twoMonthMode').checked;
+    document.getElementById('month2Section').style.display = on ? 'block' : 'none';
+    if (on) {
+      const m1Idx = months.indexOf(document.getElementById('billMonth').value);
+      const y1 = parseInt(document.getElementById('billYear').value, 10) || new Date().getFullYear();
+      document.getElementById('billMonth2').value = months[(m1Idx + 1) % 12];
+      document.getElementById('billYear2').value = m1Idx === 11 ? y1 + 1 : y1;
+      document.getElementById('baseRent2').value = document.getElementById('baseRent').value || 0;
+      syncMonth2Prev();
+    }
+    calcTotal();
+  }
 
   function previewImage(input, previewElementId) {
     if (input.files && input.files[0]) {
@@ -679,6 +771,8 @@
 
           if (previewElementId === 'prevImgPreview') prevPhotoData = compressedBase64;
           if (previewElementId === 'currImgPreview') currPhotoData = compressedBase64;
+          if (previewElementId === 'prevImgPreview2') prevPhotoData2 = compressedBase64;
+          if (previewElementId === 'currImgPreview2') currPhotoData2 = compressedBase64;
         };
       };
       reader.readAsDataURL(file);
@@ -692,23 +786,44 @@
     const rent = parseFloat(document.getElementById('baseRent').value) || 0;
     const rentPaid = document.getElementById('rentPaid').checked;
     const extra = parseFloat(document.getElementById('extraCharge').value) || 0;
+    const prevPending = parseFloat(document.getElementById('prevPending').value) || 0;
+    const twoMonthMode = document.getElementById('twoMonthMode').checked;
 
-    let units = 0;
-    if (curr >= prev && curr > 0) {
-      units = Math.round((curr - prev) * 100) / 100;
+    let units1 = 0;
+    if (curr >= prev && curr > 0) units1 = Math.round((curr - prev) * 100) / 100;
+    const elecTotal1 = Math.round(units1 * rate);
+    const dueRent1 = rentPaid ? 0 : rent;
+
+    let prev2 = 0, curr2 = 0, units2 = 0, elecTotal2 = 0, rent2 = 0, rentPaid2 = false, dueRent2 = 0;
+    if (twoMonthMode) {
+      prev2 = parseFloat(document.getElementById('prevReading2').value) || 0;
+      curr2 = parseFloat(document.getElementById('currReading2').value) || 0;
+      rent2 = parseFloat(document.getElementById('baseRent2').value) || 0;
+      rentPaid2 = document.getElementById('rentPaid2').checked;
+      if (curr2 >= prev2 && curr2 > 0) units2 = Math.round((curr2 - prev2) * 100) / 100;
+      elecTotal2 = Math.round(units2 * rate);
+      dueRent2 = rentPaid2 ? 0 : rent2;
     }
 
-    const elecTotal = Math.round(units * rate);
-    const dueRent = rentPaid ? 0 : rent;
-    const grandTotal = Math.round(elecTotal + dueRent + extra);
+    const units = Math.round((units1 + units2) * 100) / 100;
+    const elecTotal = elecTotal1 + elecTotal2;
+    const totalRentDue = dueRent1 + dueRent2;
+    const grandTotal = Math.round(elecTotal + totalRentDue + extra + prevPending);
 
-    document.getElementById('lblUnits').textContent = units + " units";
+    document.getElementById('lblUnits').textContent = twoMonthMode ? `${units} units (${units1} + ${units2})` : `${units} units`;
     document.getElementById('lblRate').textContent = rate;
-    document.getElementById('lblElecBill').textContent = "₹" + elecTotal.toLocaleString('en-IN');
-    document.getElementById('lblRent').innerHTML = rentPaid
-      ? `<span style="text-decoration:line-through; opacity:0.6;">₹${rent.toLocaleString('en-IN')}</span> <span style="color:var(--accent); font-weight:700;">Paid ✓ (₹0)</span>`
-      : "₹" + rent.toLocaleString('en-IN');
-    
+    document.getElementById('lblElecBill').textContent = twoMonthMode
+      ? `₹${elecTotal.toLocaleString('en-IN')} (₹${elecTotal1.toLocaleString('en-IN')} + ₹${elecTotal2.toLocaleString('en-IN')})`
+      : "₹" + elecTotal.toLocaleString('en-IN');
+
+    if (twoMonthMode) {
+      document.getElementById('lblRent').innerHTML = `₹${totalRentDue.toLocaleString('en-IN')} <span style="font-size:11px; color:var(--sub);">(${rentPaid ? 'Paid' : '₹'+rent.toLocaleString('en-IN')} + ${rentPaid2 ? 'Paid' : '₹'+rent2.toLocaleString('en-IN')})</span>`;
+    } else {
+      document.getElementById('lblRent').innerHTML = rentPaid
+        ? `<span style="text-decoration:line-through; opacity:0.6;">₹${rent.toLocaleString('en-IN')}</span> <span style="color:var(--accent); font-weight:700;">Paid ✓ (₹0)</span>`
+        : "₹" + rent.toLocaleString('en-IN');
+    }
+
     if (extra > 0) {
       document.getElementById('rowExtra').style.display = 'flex';
       document.getElementById('lblExtra').textContent = "₹" + extra.toLocaleString('en-IN');
@@ -716,9 +831,20 @@
       document.getElementById('rowExtra').style.display = 'none';
     }
 
+    if (prevPending > 0) {
+      document.getElementById('rowPending').style.display = 'flex';
+      document.getElementById('lblPending').textContent = "+ ₹" + prevPending.toLocaleString('en-IN');
+    } else {
+      document.getElementById('rowPending').style.display = 'none';
+    }
+
     document.getElementById('lblTotal').textContent = "₹" + grandTotal.toLocaleString('en-IN');
 
-    return { prev, curr, rate, units, elecTotal, rent, rentPaid, extra, grandTotal };
+    return {
+      prev, curr, rate, units, units1, elecTotal, elecTotal1, rent, rentPaid,
+      twoMonthMode, prev2, curr2, units2, elecTotal2, rent2, rentPaid2,
+      extra, prevPending, grandTotal
+    };
   }
 
   function saveToCloud() {
@@ -727,47 +853,76 @@
     const data = calcTotal();
     const month = document.getElementById('billMonth').value;
     const year = document.getElementById('billYear').value;
+    const month2 = document.getElementById('billMonth2').value;
+    const year2 = document.getElementById('billYear2').value;
     const tenant = document.getElementById('tenantName').value;
 
     if (!data.curr || data.curr <= 0) {
       alert("Please enter current meter reading!");
       return;
     }
+    if (data.twoMonthMode && (!data.curr2 || data.curr2 <= 0)) {
+      alert("Please enter 2nd month new meter reading!");
+      return;
+    }
 
     document.getElementById('cloudStatus').textContent = "● Saving to Cloud...";
+
+    const periodLabel = data.twoMonthMode ? `${month} ${year} & ${month2} ${year2}` : `${month} ${year}`;
+    const docKey = data.twoMonthMode ? `${currentUser.uid}_tenant_${year}_${month}_${year2}_${month2}` : `${currentUser.uid}_tenant_${year}_${month}`;
 
     const record = {
       userId: currentUser.uid,
       tenantName: tenant,
       month: month,
       year: year,
-      periodLabel: `${month} ${year}`,
+      twoMonthMode: !!data.twoMonthMode,
+      month2: data.twoMonthMode ? month2 : "",
+      year2: data.twoMonthMode ? year2 : "",
+      periodLabel: periodLabel,
       prevReading: data.prev,
       currReading: data.curr,
+      prevReading2: data.prev2 || 0,
+      currReading2: data.curr2 || 0,
       prevPhoto: prevPhotoData || "",
       currPhoto: currPhotoData || "",
+      prevPhoto2: data.twoMonthMode ? (prevPhotoData2 || "") : "",
+      currPhoto2: data.twoMonthMode ? (currPhotoData2 || "") : "",
       rate: data.rate,
       units: data.units,
+      units1: data.units1,
+      units2: data.units2 || 0,
       elecTotal: data.elecTotal,
+      elecTotal1: data.elecTotal1,
+      elecTotal2: data.elecTotal2 || 0,
       baseRent: data.rent,
       rentPaid: !!data.rentPaid,
+      baseRent2: data.rent2 || 0,
+      rentPaid2: !!data.rentPaid2,
       extraCharge: data.extra,
+      prevPending: data.prevPending,
       grandTotal: data.grandTotal,
       timestamp: firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    db.collection('userTrackers').doc(`${currentUser.uid}_tenant_${year}_${month}`).set(record)
+    db.collection('userTrackers').doc(docKey).set(record)
       .then(() => {
         document.getElementById('cloudStatus').textContent = "● Synced & Online";
-        alert(`Bill for ${month} ${year} saved successfully!`);
-        document.getElementById('prevReading').value = data.curr;
+        alert(`Bill for ${periodLabel} saved successfully!`);
+        document.getElementById('prevReading').value = data.twoMonthMode ? data.curr2 : data.curr;
         document.getElementById('currReading').value = "";
-        
         document.getElementById('prevImgPreview').style.display = 'none';
         document.getElementById('currImgPreview').style.display = 'none';
-        prevPhotoData = "";
-        currPhotoData = "";
+        document.getElementById('prevImgPreview2').style.display = 'none';
+        document.getElementById('currImgPreview2').style.display = 'none';
+        prevPhotoData = ""; currPhotoData = ""; prevPhotoData2 = ""; currPhotoData2 = "";
+        document.getElementById('prevReading2').value = "";
+        document.getElementById('currReading2').value = "";
         document.getElementById('rentPaid').checked = false;
+        document.getElementById('rentPaid2').checked = false;
+        document.getElementById('twoMonthMode').checked = false;
+        document.getElementById('month2Section').style.display = 'none';
+        document.getElementById('prevPending').value = 0;
         calcTotal();
       })
       .catch(err => {
@@ -802,8 +957,8 @@
           return;
         }
 
-        if (!document.getElementById('prevReading').value && docs[0].currReading) {
-          document.getElementById('prevReading').value = docs[0].currReading;
+        if (!document.getElementById('prevReading').value && (docs[0].currReading2 || docs[0].currReading)) {
+          document.getElementById('prevReading').value = docs[0].twoMonthMode && docs[0].currReading2 ? docs[0].currReading2 : docs[0].currReading;
           calcTotal();
         }
 
@@ -817,10 +972,10 @@
 
           tr.innerHTML = `
             <td><strong>${item.periodLabel}</strong></td>
-            <td>${item.prevReading} → ${item.currReading}</td>
+            <td>${item.prevReading} → ${item.currReading}${item.twoMonthMode ? `<div style="font-size:10px; color:#f59e0b;">+ ${item.prevReading2} → ${item.currReading2}</div>` : ''}</td>
             <td>${item.units} u</td>
             <td>${proofThumbs}</td>
-            <td style="color:var(--accent); font-weight:bold;">₹${item.grandTotal.toLocaleString('en-IN')}${item.rentPaid ? '<div style="font-size:10px; color:#94a3b8; font-weight:600;">Rent Paid ✓</div>' : ''}</td>
+            <td style="color:var(--accent); font-weight:bold;">₹${item.grandTotal.toLocaleString('en-IN')}${item.rentPaid ? '<div style="font-size:10px; color:#94a3b8; font-weight:600;">Rent Paid ✓</div>' : ''}${item.prevPending > 0 ? `<div style="font-size:10px; color:#f59e0b; font-weight:600;">+₹${Number(item.prevPending).toLocaleString('en-IN')} Baaki</div>` : ''}</td>
             <td>
               <div class="action-btn-group">
                 <button class="btn-tbl-action" onclick="viewOldRecord('${item.id}')" title="Load in Form">👁️ View</button>
@@ -847,6 +1002,7 @@
     document.getElementById('baseRent').value = item.baseRent || 0;
     document.getElementById('rentPaid').checked = !!item.rentPaid;
     document.getElementById('extraCharge').value = item.extraCharge || 0;
+    document.getElementById('prevPending').value = item.prevPending || 0;
 
     const prevEl = document.getElementById('prevImgPreview');
     if (item.prevPhoto) {
@@ -866,6 +1022,24 @@
     } else {
       currEl.style.display = 'none';
       currPhotoData = "";
+    }
+
+    const is2m = !!item.twoMonthMode;
+    document.getElementById('twoMonthMode').checked = is2m;
+    document.getElementById('month2Section').style.display = is2m ? 'block' : 'none';
+    if (is2m) {
+      if (item.month2) document.getElementById('billMonth2').value = item.month2;
+      if (item.year2) document.getElementById('billYear2').value = item.year2;
+      document.getElementById('prevReading2').value = item.prevReading2 || 0;
+      document.getElementById('currReading2').value = item.currReading2 || 0;
+      document.getElementById('baseRent2').value = item.baseRent2 || 0;
+      document.getElementById('rentPaid2').checked = !!item.rentPaid2;
+      const p2El = document.getElementById('prevImgPreview2');
+      if (item.prevPhoto2) { p2El.src = item.prevPhoto2; p2El.style.display = 'block'; prevPhotoData2 = item.prevPhoto2; }
+      else { p2El.style.display = 'none'; prevPhotoData2 = ""; }
+      const c2El = document.getElementById('currImgPreview2');
+      if (item.currPhoto2) { c2El.src = item.currPhoto2; c2El.style.display = 'block'; currPhotoData2 = item.currPhoto2; }
+      else { c2El.style.display = 'none'; currPhotoData2 = ""; }
     }
 
     calcTotal();
@@ -888,14 +1062,27 @@
       item.tenantName || "Tenant",
       item.prevReading,
       item.currReading,
-      item.units,
+      item.twoMonthMode ? (item.units1 ?? item.units) : item.units,
       item.rate,
-      item.elecTotal,
+      item.twoMonthMode ? (item.elecTotal1 ?? item.elecTotal) : item.elecTotal,
       item.baseRent,
       item.extraCharge,
       item.grandTotal,
       phone,
-      !!item.rentPaid
+      !!item.rentPaid,
+      item.prevPending || 0,
+      item.twoMonthMode ? {
+        m1Label: `${item.month} ${item.year}`,
+        m2Label: `${item.month2} ${item.year2}`,
+        prev2: item.prevReading2,
+        curr2: item.currReading2,
+        units2: item.units2,
+        elecTotal2: item.elecTotal2,
+        rent2: item.baseRent2,
+        rentPaid2: !!item.rentPaid2,
+        totalUnits: item.units,
+        totalElec: item.elecTotal
+      } : null
     );
   }
 
@@ -903,28 +1090,73 @@
     const data = calcTotal();
     const month = document.getElementById('billMonth').value;
     const year = document.getElementById('billYear').value;
+    const month2 = document.getElementById('billMonth2').value;
+    const year2 = document.getElementById('billYear2').value;
     const tenant = document.getElementById('tenantName').value || "Tenant";
     const phone = document.getElementById('tenantPhone').value.trim();
+    const period = data.twoMonthMode ? `${month} ${year} & ${month2} ${year2}` : `${month} ${year}`;
 
     buildAndOpenWhatsApp(
-      `${month} ${year}`,
+      period,
       tenant,
       data.prev,
       data.curr,
-      data.units,
+      data.twoMonthMode ? data.units1 : data.units,
       data.rate,
-      data.elecTotal,
+      data.twoMonthMode ? data.elecTotal1 : data.elecTotal,
       data.rent,
       data.extra,
       data.grandTotal,
       phone,
-      data.rentPaid
+      data.rentPaid,
+      data.prevPending,
+      data.twoMonthMode ? {
+        m1Label: `${month} ${year}`,
+        m2Label: `${month2} ${year2}`,
+        prev2: data.prev2,
+        curr2: data.curr2,
+        units2: data.units2,
+        elecTotal2: data.elecTotal2,
+        rent2: data.rent2,
+        rentPaid2: data.rentPaid2,
+        totalUnits: data.units,
+        totalElec: data.elecTotal
+      } : null
     );
   }
 
-  function buildAndOpenWhatsApp(period, tenant, prev, curr, units, rate, elecTotal, rent, extra, grandTotal, phone, rentPaid) {
+  function buildAndOpenWhatsApp(period, tenant, prev, curr, units, rate, elecTotal, rent, extra, grandTotal, phone, rentPaid, prevPending, twoMonth) {
     // Direct tap-to-pay link (Opens PhonePe / GPay / Paytm automatically)
     const directPayLink = `https://upiqr.in/pay/9413159195@ybl?am=${grandTotal}`;
+
+    let bodySection = '';
+    if (twoMonth) {
+      const r1Due = rentPaid ? 0 : rent;
+      const r2Due = twoMonth.rentPaid2 ? 0 : twoMonth.rent2;
+      const totalRentDue = r1Due + r2Due;
+      bodySection = `⚡ *${twoMonth.m1Label}:*
+• Reading: ${prev} → ${curr} (*${units} units*)
+• Electricity (₹${rate}/u): *₹${elecTotal.toLocaleString('en-IN')}*
+• Room Rent: ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}
+
+⚡ *${twoMonth.m2Label}:*
+• Reading: ${twoMonth.prev2} → ${twoMonth.curr2} (*${twoMonth.units2} units*)
+• Electricity (₹${rate}/u): *₹${twoMonth.elecTotal2.toLocaleString('en-IN')}*
+• Room Rent: ${twoMonth.rentPaid2 ? `~₹${twoMonth.rent2.toLocaleString('en-IN')}~ *(Paid ✓)*` : `₹${twoMonth.rent2.toLocaleString('en-IN')}`}
+
+📊 *2-Month Combined Summary:*
+• Total Units: *${twoMonth.totalUnits} units* (₹${twoMonth.totalElec.toLocaleString('en-IN')})
+• Total Room Rent Due: *₹${totalRentDue.toLocaleString('en-IN')}*`;
+    } else {
+      bodySection = `⚡ *Submeter Electricity:*
+• Previous Reading: ${prev}
+• Current Reading: ${curr}
+• Units Consumed: *${units} units*
+• Rate per Unit: ₹${rate}
+• Electricity Amount: *₹${elecTotal.toLocaleString('en-IN')}*
+
+🏠 *Room Rent:* ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Already Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}`;
+    }
 
     const message = 
 `*RENT & ELECTRICITY BILL - ${period.toUpperCase()}* 🏠
@@ -933,15 +1165,9 @@ Hello *${tenant}*,
 
 Billing details for *${period}*:
 
-⚡ *Submeter Electricity:*
-• Previous Reading: ${prev}
-• Current Reading: ${curr}
-• Units Consumed: *${units} units*
-• Rate per Unit: ₹${rate}
-• Electricity Amount: *₹${elecTotal.toLocaleString('en-IN')}*
-
-🏠 *Room Rent:* ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Already Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}
-${extra > 0 ? `➕ *Extra / Other:* ₹${extra.toLocaleString('en-IN')}\n` : ''}--------------------------------
+${bodySection}
+${extra > 0 ? `\n➕ *Extra / Other:* ₹${extra.toLocaleString('en-IN')}` : ''}${prevPending > 0 ? `\n⏳ *Previous Pending (Baaki):* ₹${Number(prevPending).toLocaleString('en-IN')}` : ''}
+--------------------------------
 💰 *TOTAL PAYABLE: ₹${grandTotal.toLocaleString('en-IN')}*
 --------------------------------
 👉 *Direct Pay Link (Tap to Open PhonePe / GPay):*
