@@ -375,8 +375,11 @@
     <h2 id="authHeading">PORTAL LOGIN</h2>
     <p id="authSub">Sign in to sync meter records across all devices</p>
     <input type="email" id="authEmail" placeholder="Your Email">
-    <input type="password" id="authPassword" placeholder="Password (Min 6 chars)">
+    <input type="password" id="authPassword" placeholder="Password (Min 6 chars)" onkeydown="if(event.key==='Enter')handleAuth()">
     <button class="btn-auth" id="authBtn" onclick="handleAuth()">LOGIN</button>
+    <div id="forgotWrap" style="margin-top:10px;">
+      <span class="toggle-auth" style="margin-top:0; color:#10b981;" onclick="resetPassword()">Forgot Password?</span>
+    </div>
     <div class="toggle-auth" id="authToggle" onclick="toggleAuthMode()">First time? Sign Up here</div>
     <div id="authError" style="color:#ef4444; font-size:11px; margin-top:10px;"></div>
   </div>
@@ -570,13 +573,36 @@
     document.getElementById('authHeading').textContent = isSignUpMode ? "CREATE ACCOUNT" : "PORTAL LOGIN";
     document.getElementById('authBtn').textContent = isSignUpMode ? "SIGN UP & START" : "LOGIN";
     document.getElementById('authToggle').textContent = isSignUpMode ? "Already have account? Login" : "First time? Sign Up here";
-    document.getElementById('authError').textContent = "";
+    document.getElementById('forgotWrap').style.display = isSignUpMode ? "none" : "block";
+    const errDiv = document.getElementById('authError');
+    errDiv.style.color = "#ef4444";
+    errDiv.textContent = "";
+  }
+
+  function resetPassword() {
+    const email = document.getElementById('authEmail').value.trim();
+    const errDiv = document.getElementById('authError');
+    errDiv.style.color = "#ef4444";
+    if (!email) {
+      errDiv.textContent = "Pehle upar apna Email enter karein, phir Forgot Password dabayein.";
+      return;
+    }
+    auth.sendPasswordResetEmail(email)
+      .then(() => {
+        errDiv.style.color = "#10b981";
+        errDiv.textContent = "Password reset link " + email + " par bhej diya gaya hai! (Spam folder bhi check karein)";
+      })
+      .catch(err => {
+        errDiv.style.color = "#ef4444";
+        errDiv.textContent = err.message;
+      });
   }
 
   function handleAuth() {
     const email = document.getElementById('authEmail').value.trim();
     const pass = document.getElementById('authPassword').value;
     const errDiv = document.getElementById('authError');
+    errDiv.style.color = "#ef4444";
     errDiv.textContent = "";
 
     if(!email || !pass) { errDiv.textContent = "Please enter email and password."; return; }
