@@ -465,6 +465,10 @@
       <div>
         <label>Monthly Room Rent (₹)</label>
         <input type="number" id="baseRent" value="6000" oninput="calcTotal()">
+        <label style="display:flex; align-items:center; gap:7px; margin-top:8px; text-transform:none; font-size:12px; color:#10b981; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="rentPaid" onchange="calcTotal()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
+          <span>Room Rent Already Paid</span>
+        </label>
       </div>
 
       <div class="full-width">
@@ -686,20 +690,24 @@
     const curr = parseFloat(document.getElementById('currReading').value) || 0;
     const rate = parseFloat(document.getElementById('unitRate').value) || 8.5;
     const rent = parseFloat(document.getElementById('baseRent').value) || 0;
+    const rentPaid = document.getElementById('rentPaid').checked;
     const extra = parseFloat(document.getElementById('extraCharge').value) || 0;
 
     let units = 0;
-    if (curr >= prev && prev > 0) {
-      units = curr - prev;
+    if (curr >= prev && curr > 0) {
+      units = Math.round((curr - prev) * 100) / 100;
     }
 
     const elecTotal = Math.round(units * rate);
-    const grandTotal = Math.round(elecTotal + rent + extra);
+    const dueRent = rentPaid ? 0 : rent;
+    const grandTotal = Math.round(elecTotal + dueRent + extra);
 
     document.getElementById('lblUnits').textContent = units + " units";
     document.getElementById('lblRate').textContent = rate;
     document.getElementById('lblElecBill').textContent = "₹" + elecTotal.toLocaleString('en-IN');
-    document.getElementById('lblRent').textContent = "₹" + rent.toLocaleString('en-IN');
+    document.getElementById('lblRent').innerHTML = rentPaid
+      ? `<span style="text-decoration:line-through; opacity:0.6;">₹${rent.toLocaleString('en-IN')}</span> <span style="color:var(--accent); font-weight:700;">Paid ✓ (₹0)</span>`
+      : "₹" + rent.toLocaleString('en-IN');
     
     if (extra > 0) {
       document.getElementById('rowExtra').style.display = 'flex';
@@ -710,7 +718,7 @@
 
     document.getElementById('lblTotal').textContent = "₹" + grandTotal.toLocaleString('en-IN');
 
-    return { prev, curr, rate, units, elecTotal, rent, extra, grandTotal };
+    return { prev, curr, rate, units, elecTotal, rent, rentPaid, extra, grandTotal };
   }
 
   function saveToCloud() {
@@ -742,6 +750,7 @@
       units: data.units,
       elecTotal: data.elecTotal,
       baseRent: data.rent,
+      rentPaid: !!data.rentPaid,
       extraCharge: data.extra,
       grandTotal: data.grandTotal,
       timestamp: firebase.firestore.FieldValue.serverTimestamp()
@@ -758,6 +767,7 @@
         document.getElementById('currImgPreview').style.display = 'none';
         prevPhotoData = "";
         currPhotoData = "";
+        document.getElementById('rentPaid').checked = false;
         calcTotal();
       })
       .catch(err => {
@@ -810,7 +820,7 @@
             <td>${item.prevReading} → ${item.currReading}</td>
             <td>${item.units} u</td>
             <td>${proofThumbs}</td>
-            <td style="color:var(--accent); font-weight:bold;">₹${item.grandTotal.toLocaleString('en-IN')}</td>
+            <td style="color:var(--accent); font-weight:bold;">₹${item.grandTotal.toLocaleString('en-IN')}${item.rentPaid ? '<div style="font-size:10px; color:#94a3b8; font-weight:600;">Rent Paid ✓</div>' : ''}</td>
             <td>
               <div class="action-btn-group">
                 <button class="btn-tbl-action" onclick="viewOldRecord('${item.id}')" title="Load in Form">👁️ View</button>
@@ -835,6 +845,7 @@
     document.getElementById('currReading').value = item.currReading || 0;
     document.getElementById('unitRate').value = item.rate || 8.5;
     document.getElementById('baseRent').value = item.baseRent || 0;
+    document.getElementById('rentPaid').checked = !!item.rentPaid;
     document.getElementById('extraCharge').value = item.extraCharge || 0;
 
     const prevEl = document.getElementById('prevImgPreview');
@@ -883,7 +894,8 @@
       item.baseRent,
       item.extraCharge,
       item.grandTotal,
-      phone
+      phone,
+      !!item.rentPaid
     );
   }
 
@@ -905,11 +917,12 @@
       data.rent,
       data.extra,
       data.grandTotal,
-      phone
+      phone,
+      data.rentPaid
     );
   }
 
-  function buildAndOpenWhatsApp(period, tenant, prev, curr, units, rate, elecTotal, rent, extra, grandTotal, phone) {
+  function buildAndOpenWhatsApp(period, tenant, prev, curr, units, rate, elecTotal, rent, extra, grandTotal, phone, rentPaid) {
     // Direct tap-to-pay link (Opens PhonePe / GPay / Paytm automatically)
     const directPayLink = `https://upiqr.in/pay/9413159195@ybl?am=${grandTotal}`;
 
@@ -927,7 +940,7 @@ Billing details for *${period}*:
 • Rate per Unit: ₹${rate}
 • Electricity Amount: *₹${elecTotal.toLocaleString('en-IN')}*
 
-🏠 *Room Rent:* ₹${rent.toLocaleString('en-IN')}
+🏠 *Room Rent:* ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Already Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}
 ${extra > 0 ? `➕ *Extra / Other:* ₹${extra.toLocaleString('en-IN')}\n` : ''}--------------------------------
 💰 *TOTAL PAYABLE: ₹${grandTotal.toLocaleString('en-IN')}*
 --------------------------------
