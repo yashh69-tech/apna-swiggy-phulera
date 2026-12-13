@@ -1,1197 +1,154 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2nd Floor - Rent, Meter Proof & Cloud Billing</title>
-
-<!-- Firebase SDKs -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-
-<style>
-  :root {
-    --bg: #090d16;
-    --card: #131b2e;
-    --border: #263352;
-    --accent: #10b981;
-    --accent-hover: #059669;
-    --wa: #25d366;
-    --wa-hover: #1eb956;
-    --text: #f1f5f9;
-    --sub: #94a3b8;
-    --danger: #ef4444;
-    --input-bg: #0b1120;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    padding: 16px;
-    padding-bottom: 60px;
-  }
-
-  .container {
-    max-width: 620px;
-    margin: 0 auto;
-  }
-
-  /* Auth Modal */
-  #authModal {
-    position: fixed;
-    inset: 0;
-    background: rgba(9, 13, 22, 0.95);
-    z-index: 999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-  .auth-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-    width: 100%;
-    max-width: 360px;
-    text-align: center;
-  }
-  .auth-card h2 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
-  .auth-card p { font-size: 12px; color: var(--sub); margin-bottom: 16px; }
-  .auth-card input {
-    width: 100%;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    background: var(--input-bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-size: 14px;
-    outline: none;
-  }
-  .btn-auth {
-    width: 100%;
-    padding: 11px;
-    background: var(--accent);
-    color: #fff;
-    font-weight: 700;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .toggle-auth {
-    font-size: 12px;
-    color: var(--sub);
-    margin-top: 14px;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-
-  /* Top Bar */
-  .top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    font-size: 12px;
-  }
-  .sync-badge {
-    color: var(--accent);
-    font-weight: 700;
-  }
-  .btn-logout {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--sub);
-    padding: 3px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 11px;
-  }
-
-  .header {
-    text-align: center;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 12px;
-  }
-  .header h1 {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: var(--text);
-  }
-  .header p {
-    font-size: 13px;
-    color: var(--sub);
-    margin-top: 4px;
-  }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 16px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .full-width {
-    grid-column: span 2;
-  }
-
-  label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--sub);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 6px;
-  }
-  input, select {
-    width: 100%;
-    padding: 10px 12px;
-    background: var(--input-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  input:focus, select:focus {
-    border-color: var(--accent);
-  }
-
-  /* Photo Proof Upload Box */
-  .photo-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .upload-btn-wrap {
-    position: relative;
-    overflow: hidden;
-    display: inline-block;
-    width: 100%;
-  }
-  .btn-upload {
-    width: 100%;
-    padding: 8px 10px;
-    background: #1c2742;
-    border: 1px dashed var(--accent);
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 6px;
-    cursor: pointer;
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .upload-btn-wrap input[type=file] {
-    position: absolute;
-    left: 0;
-    top: 0;
-    opacity: 0;
-    cursor: pointer;
-    height: 100%;
-    width: 100%;
-  }
-  .img-preview {
-    width: 100%;
-    max-height: 120px;
-    object-fit: cover;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    margin-top: 4px;
-    display: none;
-  }
-
-  /* Live Summary Box */
-  .summary-box {
-    background: var(--input-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    margin-top: 14px;
-  }
-  .summary-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: var(--sub);
-    margin-bottom: 8px;
-  }
-  .summary-row.total {
-    border-top: 1px dashed var(--border);
-    padding-top: 10px;
-    margin-top: 10px;
-    font-size: 17px;
-    font-weight: 900;
-    color: var(--accent);
-  }
-
-  /* Original PhonePe QR Section */
-  .qr-section {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: #090d16;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-top: 14px;
-  }
-  .qr-img {
-    width: 85px;
-    height: 85px;
-    border-radius: 6px;
-    object-fit: contain;
-    background: #fff;
-    padding: 3px;
-  }
-  .qr-info {
-    font-size: 12px;
-  }
-  .qr-info strong {
-    color: var(--text);
-    display: block;
-    font-size: 14px;
-    margin-bottom: 2px;
-  }
-  .qr-info span {
-    color: var(--sub);
-    font-size: 11px;
-  }
-
-  /* Buttons */
-  .btn-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 16px;
-  }
-  .btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 12px;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .btn:active { transform: scale(0.98); }
-  .btn-wa { background: var(--wa); color: #fff; }
-  .btn-wa:hover { background: var(--wa-hover); }
-  .btn-cloud { background: var(--accent); color: #fff; }
-  .btn-cloud:hover { background: var(--accent-hover); }
-  .btn-print { background: transparent; border: 1px solid var(--border); color: var(--text); }
-
-  /* Table styling */
-  .table-box { overflow-x: auto; margin-top: 10px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 580px; }
-  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  th { color: var(--sub); font-weight: 700; }
-  
-  .action-btn-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .btn-tbl-action {
-    background: #1c2742;
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 4px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .btn-tbl-action:hover {
-    background: var(--accent);
-    color: #fff;
-  }
-  .btn-tbl-wa {
-    background: rgba(37, 211, 102, 0.15);
-    border: 1px solid var(--wa);
-    color: var(--wa);
-  }
-  .btn-tbl-wa:hover {
-    background: var(--wa);
-    color: #fff;
-  }
-  .btn-del {
-    background: transparent;
-    border: none;
-    color: var(--danger);
-    font-size: 14px;
-    cursor: pointer;
-    font-weight: bold;
-    padding: 2px 6px;
-  }
-
-  .thumb-icon {
-    width: 28px;
-    height: 28px;
-    object-fit: cover;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    cursor: pointer;
-    margin-right: 3px;
-  }
-
-  @media print {
-    body { background: #fff; color: #000; padding: 0; }
-    .header, .top-bar, .btn-group, .history-section, #authModal, .upload-btn-wrap { display: none !important; }
-    .card { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; box-shadow: none !important; }
-    .summary-box { background: #f8fafc !important; border: 1px solid #ccc !important; }
-    .summary-row, .summary-row.total { color: #000 !important; }
-    .qr-section { background: #fff !important; border: 1px solid #ccc !important; }
-    .qr-info strong, .qr-info span { color: #000 !important; }
-  }
-</style>
-</head>
-<body>
-
-<!-- Login Modal -->
-<div id="authModal">
-  <div class="auth-card">
-    <h2 id="authHeading">PORTAL LOGIN</h2>
-    <p id="authSub">Sign in to sync meter records across all devices</p>
-    <input type="email" id="authEmail" placeholder="Your Email">
-    <input type="password" id="authPassword" placeholder="Password (Min 6 chars)" onkeydown="if(event.key==='Enter')handleAuth()">
-    <button class="btn-auth" id="authBtn" onclick="handleAuth()">LOGIN</button>
-    <div id="forgotWrap" style="margin-top:10px;">
-      <span class="toggle-auth" style="margin-top:0; color:#10b981;" onclick="resetPassword()">Forgot Password?</span>
-    </div>
-    <div class="toggle-auth" id="authToggle" onclick="toggleAuthMode()">First time? Sign Up here</div>
-    <div id="authError" style="color:#ef4444; font-size:11px; margin-top:10px;"></div>
-  </div>
-</div>
-
-<div class="container">
-  
-  <div class="top-bar">
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span class="sync-badge" id="cloudStatus">● Connecting...</span>
-      <button class="btn-logout" onclick="logoutUser()">Logout</button>
-    </div>
-    <span style="color:var(--sub);" id="userTag"></span>
-  </div>
-
-  <div class="header">
-    <h1>🏠 RENT & SUB-METER PORTAL</h1>
-    <p>Submeter Proof, Direct UPI & Cloud Sync</p>
-  </div>
-
-  <div class="card" id="mainCard">
-    <div class="form-grid">
-      <div>
-        <label>Billing Month</label>
-        <select id="billMonth" onchange="calcTotal()">
-          <option>January</option>
-          <option>February</option>
-          <option>March</option>
-          <option>April</option>
-          <option>May</option>
-          <option>June</option>
-          <option>July</option>
-          <option>August</option>
-          <option>September</option>
-          <option>October</option>
-          <option>November</option>
-          <option>December</option>
-        </select>
-      </div>
-
-      <div>
-        <label>Billing Year</label>
-        <select id="billYear" onchange="calcTotal()"></select>
-      </div>
-
-      <div>
-        <label>Tenant Name</label>
-        <input type="text" id="tenantName" value="2nd Floor Family">
-      </div>
-
-      <div>
-        <label>Tenant WhatsApp No.</label>
-        <input type="tel" id="tenantPhone" placeholder="91XXXXXXXXXX">
-      </div>
-
-      <!-- Previous Reading & Photo (Gallery + Camera) -->
-      <div class="photo-field">
-        <label>Previous Reading (Old)</label>
-        <input type="number" id="prevReading" placeholder="e.g. 1200" oninput="calcTotal()">
-        <div class="upload-btn-wrap">
-          <button type="button" class="btn-upload">📷 Gallery / Camera Proof</button>
-          <input type="file" accept="image/*" id="prevPhotoInput" onchange="previewImage(this, 'prevImgPreview')">
-        </div>
-        <img id="prevImgPreview" class="img-preview" alt="Old Meter Preview">
-      </div>
-
-      <!-- Current Reading & Photo (Gallery + Camera) -->
-      <div class="photo-field">
-        <label>Current Reading (New)</label>
-        <input type="number" id="currReading" placeholder="e.g. 1320" oninput="syncMonth2Prev(); calcTotal()">
-        <div class="upload-btn-wrap">
-          <button type="button" class="btn-upload">📷 Gallery / Camera Proof</button>
-          <input type="file" accept="image/*" id="currPhotoInput" onchange="previewImage(this, 'currImgPreview')">
-        </div>
-        <img id="currImgPreview" class="img-preview" alt="Current Meter Preview">
-      </div>
-
-      <!-- 2-Month Combined Toggle -->
-      <div class="full-width" style="background:rgba(16,185,129,0.08); border:1px dashed var(--accent); border-radius:8px; padding:10px 12px;">
-        <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:12.5px; color:var(--accent); cursor:pointer; font-weight:700;">
-          <input type="checkbox" id="twoMonthMode" onchange="toggleTwoMonthMode()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
-          <span>➕ Add 2nd Month Reading (2 Months Combined Bill)</span>
-        </label>
-      </div>
-
-      <!-- Month 2 Section -->
-      <div id="month2Section" class="full-width" style="display:none; background:rgba(11,17,32,0.7); border:1px solid var(--border); border-radius:10px; padding:12px;">
-        <div style="font-size:11px; font-weight:800; color:#f59e0b; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">⚡ 2nd Month Details</div>
-        <div class="form-grid">
-          <div>
-            <label>2nd Month</label>
-            <select id="billMonth2" onchange="calcTotal()">
-              <option>January</option><option>February</option><option>March</option><option>April</option>
-              <option>May</option><option>June</option><option>July</option><option>August</option>
-              <option>September</option><option>October</option><option>November</option><option>December</option>
-            </select>
-          </div>
-          <div>
-            <label>2nd Year</label>
-            <select id="billYear2" onchange="calcTotal()"></select>
-          </div>
-          <div class="photo-field">
-            <label>2nd Month Old Reading</label>
-            <input type="number" id="prevReading2" placeholder="e.g. 1320" oninput="calcTotal()">
-            <div class="upload-btn-wrap">
-              <button type="button" class="btn-upload">📷 Proof (Optional)</button>
-              <input type="file" accept="image/*" id="prevPhotoInput2" onchange="previewImage(this, 'prevImgPreview2')">
-            </div>
-            <img id="prevImgPreview2" class="img-preview" alt="2nd Old Meter">
-          </div>
-          <div class="photo-field">
-            <label>2nd Month New Reading</label>
-            <input type="number" id="currReading2" placeholder="e.g. 1450" oninput="calcTotal()">
-            <div class="upload-btn-wrap">
-              <button type="button" class="btn-upload">📷 Proof (Optional)</button>
-              <input type="file" accept="image/*" id="currPhotoInput2" onchange="previewImage(this, 'currImgPreview2')">
-            </div>
-            <img id="currImgPreview2" class="img-preview" alt="2nd New Meter">
-          </div>
-          <div class="full-width">
-            <label>2nd Month Room Rent (₹)</label>
-            <input type="number" id="baseRent2" value="6000" oninput="calcTotal()">
-            <label style="display:flex; align-items:center; gap:7px; margin-top:8px; text-transform:none; font-size:12px; color:#10b981; cursor:pointer; font-weight:600;">
-              <input type="checkbox" id="rentPaid2" onchange="calcTotal()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
-              <span>2nd Month Room Rent Already Paid</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <label>Unit Rate (₹ / Unit)</label>
-        <input type="number" id="unitRate" value="8.5" step="0.1" oninput="calcTotal()">
-      </div>
-
-      <div>
-        <label>Monthly Room Rent (₹)</label>
-        <input type="number" id="baseRent" value="6000" oninput="calcTotal()">
-        <label style="display:flex; align-items:center; gap:7px; margin-top:8px; text-transform:none; font-size:12px; color:#10b981; cursor:pointer; font-weight:600;">
-          <input type="checkbox" id="rentPaid" onchange="calcTotal()" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
-          <span>Room Rent Already Paid</span>
-        </label>
-      </div>
-
-      <div>
-        <label>Extra / Water Charge (₹)</label>
-        <input type="number" id="extraCharge" value="0" oninput="calcTotal()">
-      </div>
-
-      <div>
-        <label style="color:#f59e0b;">Previous Pending / Baaki (₹)</label>
-        <input type="number" id="prevPending" value="0" placeholder="0" oninput="calcTotal()">
-      </div>
-    </div>
-
-    <!-- Live Breakdown Box -->
-    <div class="summary-box">
-      <div class="summary-row">
-        <span>Units Consumed:</span>
-        <span id="lblUnits">0 units</span>
-      </div>
-      <div class="summary-row">
-        <span>Electricity Cost (<span id="lblRate">8.5</span>/u):</span>
-        <span id="lblElecBill">₹0</span>
-      </div>
-      <div class="summary-row">
-        <span>Base Rent:</span>
-        <span id="lblRent">₹6,000</span>
-      </div>
-      <div class="summary-row" id="rowExtra" style="display:none;">
-        <span>Other Charges:</span>
-        <span id="lblExtra">₹0</span>
-      </div>
-      <div class="summary-row" id="rowPending" style="display:none; color:#f59e0b; font-weight:600;">
-        <span>Previous Pending (Baaki):</span>
-        <span id="lblPending">₹0</span>
-      </div>
-      <div class="summary-row total">
-        <span>TOTAL DUE:</span>
-        <span id="lblTotal">₹6,000</span>
-      </div>
-    </div>
-
-    <!-- Direct Original PhonePe QR Code -->
-    <div class="qr-section">
-      <img src="fc49f066-a479-4a5a-9a9c-97528deb8319.jpeg" onerror="this.src='qr.png'" class="qr-img" alt="PhonePe QR">
-      <div class="qr-info">
-        <strong>PhonePe Verified Merchant QR</strong>
-        <span>Account: NAND LAL KUMAWAT (SBI)</span><br>
-        <span style="color:var(--accent);">UPI ID: 9413159195@ybl</span>
-      </div>
-    </div>
-
-    <div class="btn-group">
-      <button class="btn btn-cloud" onclick="saveToCloud()">
-        <span>☁️ Save to Cloud Database</span>
-      </button>
-      <button class="btn btn-wa" onclick="sendWhatsApp()">
-        <span>📲 Share Current Bill on WhatsApp</span>
-      </button>
-      <button class="btn btn-print" onclick="window.print()">
-        <span>🖨️ Print / Save PDF Receipt</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Realtime History Table -->
-  <div class="card history-section">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <label>Saved Bills History</label>
-      <span style="font-size:11px; color:var(--sub);" id="recordCount">0 Bills</span>
-    </div>
-    <div class="table-box">
-      <table>
-        <thead>
-          <tr>
-            <th>Period</th>
-            <th>Readings</th>
-            <th>Units</th>
-            <th>Proof</th>
-            <th>Total</th>
-            <th style="min-width:140px;">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
-
 <script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDTi4NRid5Yc72ATBfxg995GAWg1fUOBNs",
-    authDomain: "winter-arc-tracker-6544e.firebaseapp.com",
-    projectId: "winter-arc-tracker-6544e",
-    storageBucket: "winter-arc-tracker-6544e.firebasestorage.app",
-    messagingSenderId: "1076175486940",
-    appId: "1:1076175486940:web:1e3cb601ab0e71806a1919",
-    measurementId: "G-P63QXDBSQD"
+(function () {
+  const $ = id => document.getElementById(id);
+  let filled = false, autoPending = false;
+
+  const lastKey = r => Number(r.twoMonthMode ? r.year2 : r.year) * 12 + months.indexOf(r.twoMonthMode ? r.month2 : r.month);
+  const latest = () => Object.values(cachedRecords).sort((a, b) => lastKey(b) - lastKey(a))[0];
+  const periods = r => [r.month + r.year].concat(r.twoMonthMode ? [r.month2 + r.year2] : []);
+
+  function setPhoto(id, data) {
+    $(id).style.display = data ? 'block' : 'none';
+    if (data) $(id).src = data; else $(id).removeAttribute('src');
+  }
+
+  function fillPending() {
+    const r = latest();
+    $('prevPending').value = r && r.paid === false ? r.grandTotal : 0;
+    autoPending = true;
+    calcTotal();
+  }
+
+  window.startNewBill = function () {
+    $('twoMonthMode').checked = false;
+    $('month2Section').style.display = 'none';
+    ['currReading', 'prevReading2', 'currReading2', 'prevPhotoInput', 'currPhotoInput', 'prevPhotoInput2', 'currPhotoInput2']
+      .forEach(id => $(id).value = '');
+    delete $('prevReading2').dataset.edited;
+    $('rentPaid').checked = $('rentPaid2').checked = false;
+    $('extraCharge').value = 0;
+    currPhotoData = prevPhotoData2 = currPhotoData2 = '';
+    ['currImgPreview', 'prevImgPreview2', 'currImgPreview2'].forEach(id => setPhoto(id, ''));
+    const r = latest();
+    if (r) {
+      const next = lastKey(r) + 1;
+      $('billMonth').value = months[next % 12];
+      $('billYear').value = Math.floor(next / 12);
+      $('prevReading').value = r.twoMonthMode ? r.currReading2 : r.currReading;
+      $('unitRate').value = r.rate;
+      $('baseRent').value = r.twoMonthMode ? r.baseRent2 : r.baseRent;
+      prevPhotoData = (r.twoMonthMode ? r.currPhoto2 : r.currPhoto) || '';
+      setPhoto('prevImgPreview', prevPhotoData);
+    }
+    fillPending();
   };
 
-  firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const db = firebase.firestore();
+  window.saveToCloud = function () {
+    if (!currentUser) return alert('Please log in first.');
+    const d = calcTotal();
+    const month = $('billMonth').value, year = $('billYear').value;
+    const two = d.twoMonthMode;
+    const month2 = two ? $('billMonth2').value : '', year2 = two ? $('billYear2').value : '';
+    if ($('prevReading').value === '' || !d.curr) return alert('Please enter both old and new meter readings.');
+    if (d.curr < d.prev) return alert('New reading is lower than old reading. Please check.');
+    if (two && (!d.curr2 || d.curr2 < d.prev2)) return alert('Please check the 2nd month readings.');
 
-  let currentUser = null;
-  let isSignUpMode = false;
-  let unsubscribeListener = null;
+    const key = two ? `${currentUser.uid}_tenant_${year}_${month}_${year2}_${month2}` : `${currentUser.uid}_tenant_${year}_${month}`;
+    const mine = periods({ month, year, twoMonthMode: two, month2, year2 });
+    const old = cachedRecords[key];
+    const clash = Object.values(cachedRecords).some(r => periods(r).some(p => mine.includes(p)));
+    if (clash && !confirm(old ? 'A bill for this period already exists. Replace it?' : 'This month is already in another saved bill. Save anyway?')) return;
 
-  let prevPhotoData = "";
-  let currPhotoData = "";
-  let prevPhotoData2 = "";
-  let currPhotoData2 = "";
-  let cachedRecords = {};
-
-  function toggleAuthMode() {
-    isSignUpMode = !isSignUpMode;
-    document.getElementById('authHeading').textContent = isSignUpMode ? "CREATE ACCOUNT" : "PORTAL LOGIN";
-    document.getElementById('authBtn').textContent = isSignUpMode ? "SIGN UP & START" : "LOGIN";
-    document.getElementById('authToggle').textContent = isSignUpMode ? "Already have account? Login" : "First time? Sign Up here";
-    document.getElementById('forgotWrap').style.display = isSignUpMode ? "none" : "block";
-    const errDiv = document.getElementById('authError');
-    errDiv.style.color = "#ef4444";
-    errDiv.textContent = "";
-  }
-
-  function resetPassword() {
-    const email = document.getElementById('authEmail').value.trim();
-    const errDiv = document.getElementById('authError');
-    errDiv.style.color = "#ef4444";
-    if (!email) {
-      errDiv.textContent = "Pehle upar apna Email enter karein, phir Forgot Password dabayein.";
-      return;
-    }
-    auth.sendPasswordResetEmail(email)
-      .then(() => {
-        errDiv.style.color = "#10b981";
-        errDiv.textContent = "Password reset link " + email + " par bhej diya gaya hai! (Spam folder bhi check karein)";
-      })
-      .catch(err => {
-        errDiv.style.color = "#ef4444";
-        errDiv.textContent = err.message;
-      });
-  }
-
-  function handleAuth() {
-    const email = document.getElementById('authEmail').value.trim();
-    const pass = document.getElementById('authPassword').value;
-    const errDiv = document.getElementById('authError');
-    errDiv.style.color = "#ef4444";
-    errDiv.textContent = "";
-
-    if(!email || !pass) { errDiv.textContent = "Please enter email and password."; return; }
-
-    if (isSignUpMode) {
-      auth.createUserWithEmailAndPassword(email, pass).catch(err => errDiv.textContent = err.message);
-    } else {
-      auth.signInWithEmailAndPassword(email, pass).catch(err => errDiv.textContent = err.message);
-    }
-  }
-
-  function logoutUser() {
-    if(unsubscribeListener) unsubscribeListener();
-    auth.signOut();
-  }
-
-  auth.onAuthStateChanged(user => {
-    if (user) {
-      currentUser = user;
-      document.getElementById('authModal').style.display = 'none';
-      document.getElementById('cloudStatus').textContent = "● Synced & Online";
-      document.getElementById('userTag').textContent = user.email.split('@')[0];
-      listenToCloudRecords();
-    } else {
-      currentUser = null;
-      document.getElementById('authModal').style.display = 'flex';
-      document.getElementById('cloudStatus').textContent = "● Not Logged In";
-      document.getElementById('userTag').textContent = "";
-      document.getElementById('historyBody').innerHTML = '';
-    }
-  });
-
-  const yearSelect = document.getElementById('billYear');
-  const yearSelect2 = document.getElementById('billYear2');
-  for (let y = 2025; y <= 2035; y++) {
-    let opt = document.createElement('option');
-    opt.value = y; opt.textContent = y;
-    yearSelect.appendChild(opt);
-    let opt2 = document.createElement('option');
-    opt2.value = y; opt2.textContent = y;
-    yearSelect2.appendChild(opt2);
-  }
-  yearSelect.value = new Date().getFullYear();
-  yearSelect2.value = new Date().getFullYear();
-
-  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const nowM = new Date().getMonth();
-  document.getElementById('billMonth').value = months[nowM];
-  document.getElementById('billMonth2').value = months[(nowM + 1) % 12];
-  if (nowM === 11) yearSelect2.value = new Date().getFullYear() + 1;
-
-  function syncMonth2Prev() {
-    if (!document.getElementById('twoMonthMode').checked) return;
-    const c1 = document.getElementById('currReading').value;
-    const p2 = document.getElementById('prevReading2');
-    if (c1 && (!p2.dataset.edited || !p2.value)) p2.value = c1;
-  }
-
-  function toggleTwoMonthMode() {
-    const on = document.getElementById('twoMonthMode').checked;
-    document.getElementById('month2Section').style.display = on ? 'block' : 'none';
-    if (on) {
-      const m1Idx = months.indexOf(document.getElementById('billMonth').value);
-      const y1 = parseInt(document.getElementById('billYear').value, 10) || new Date().getFullYear();
-      document.getElementById('billMonth2').value = months[(m1Idx + 1) % 12];
-      document.getElementById('billYear2').value = m1Idx === 11 ? y1 + 1 : y1;
-      document.getElementById('baseRent2').value = document.getElementById('baseRent').value || 0;
-      syncMonth2Prev();
-    }
-    calcTotal();
-  }
-
-  function previewImage(input, previewElementId) {
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-
-      reader.onload = function(e) {
-        const img = new Image();
-        img.src = e.target.result;
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 800;
-          let w = img.width;
-          let h = img.height;
-          if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
-          else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
-
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
-          const previewEl = document.getElementById(previewElementId);
-          previewEl.src = compressedBase64;
-          previewEl.style.display = 'block';
-
-          if (previewElementId === 'prevImgPreview') prevPhotoData = compressedBase64;
-          if (previewElementId === 'currImgPreview') currPhotoData = compressedBase64;
-          if (previewElementId === 'prevImgPreview2') prevPhotoData2 = compressedBase64;
-          if (previewElementId === 'currImgPreview2') currPhotoData2 = compressedBase64;
-        };
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  function calcTotal() {
-    const prev = parseFloat(document.getElementById('prevReading').value) || 0;
-    const curr = parseFloat(document.getElementById('currReading').value) || 0;
-    const rate = parseFloat(document.getElementById('unitRate').value) || 8.5;
-    const rent = parseFloat(document.getElementById('baseRent').value) || 0;
-    const rentPaid = document.getElementById('rentPaid').checked;
-    const extra = parseFloat(document.getElementById('extraCharge').value) || 0;
-    const prevPending = parseFloat(document.getElementById('prevPending').value) || 0;
-    const twoMonthMode = document.getElementById('twoMonthMode').checked;
-
-    let units1 = 0;
-    if (curr >= prev && curr > 0) units1 = Math.round((curr - prev) * 100) / 100;
-    const elecTotal1 = Math.round(units1 * rate);
-    const dueRent1 = rentPaid ? 0 : rent;
-
-    let prev2 = 0, curr2 = 0, units2 = 0, elecTotal2 = 0, rent2 = 0, rentPaid2 = false, dueRent2 = 0;
-    if (twoMonthMode) {
-      prev2 = parseFloat(document.getElementById('prevReading2').value) || 0;
-      curr2 = parseFloat(document.getElementById('currReading2').value) || 0;
-      rent2 = parseFloat(document.getElementById('baseRent2').value) || 0;
-      rentPaid2 = document.getElementById('rentPaid2').checked;
-      if (curr2 >= prev2 && curr2 > 0) units2 = Math.round((curr2 - prev2) * 100) / 100;
-      elecTotal2 = Math.round(units2 * rate);
-      dueRent2 = rentPaid2 ? 0 : rent2;
-    }
-
-    const units = Math.round((units1 + units2) * 100) / 100;
-    const elecTotal = elecTotal1 + elecTotal2;
-    const totalRentDue = dueRent1 + dueRent2;
-    const grandTotal = Math.round(elecTotal + totalRentDue + extra + prevPending);
-
-    document.getElementById('lblUnits').textContent = twoMonthMode ? `${units} units (${units1} + ${units2})` : `${units} units`;
-    document.getElementById('lblRate').textContent = rate;
-    document.getElementById('lblElecBill').textContent = twoMonthMode
-      ? `₹${elecTotal.toLocaleString('en-IN')} (₹${elecTotal1.toLocaleString('en-IN')} + ₹${elecTotal2.toLocaleString('en-IN')})`
-      : "₹" + elecTotal.toLocaleString('en-IN');
-
-    if (twoMonthMode) {
-      document.getElementById('lblRent').innerHTML = `₹${totalRentDue.toLocaleString('en-IN')} <span style="font-size:11px; color:var(--sub);">(${rentPaid ? 'Paid' : '₹'+rent.toLocaleString('en-IN')} + ${rentPaid2 ? 'Paid' : '₹'+rent2.toLocaleString('en-IN')})</span>`;
-    } else {
-      document.getElementById('lblRent').innerHTML = rentPaid
-        ? `<span style="text-decoration:line-through; opacity:0.6;">₹${rent.toLocaleString('en-IN')}</span> <span style="color:var(--accent); font-weight:700;">Paid ✓ (₹0)</span>`
-        : "₹" + rent.toLocaleString('en-IN');
-    }
-
-    if (extra > 0) {
-      document.getElementById('rowExtra').style.display = 'flex';
-      document.getElementById('lblExtra').textContent = "₹" + extra.toLocaleString('en-IN');
-    } else {
-      document.getElementById('rowExtra').style.display = 'none';
-    }
-
-    if (prevPending > 0) {
-      document.getElementById('rowPending').style.display = 'flex';
-      document.getElementById('lblPending').textContent = "+ ₹" + prevPending.toLocaleString('en-IN');
-    } else {
-      document.getElementById('rowPending').style.display = 'none';
-    }
-
-    document.getElementById('lblTotal').textContent = "₹" + grandTotal.toLocaleString('en-IN');
-
-    return {
-      prev, curr, rate, units, units1, elecTotal, elecTotal1, rent, rentPaid,
-      twoMonthMode, prev2, curr2, units2, elecTotal2, rent2, rentPaid2,
-      extra, prevPending, grandTotal
-    };
-  }
-
-  function saveToCloud() {
-    if (!currentUser) return alert("Pehle login karein!");
-
-    const data = calcTotal();
-    const month = document.getElementById('billMonth').value;
-    const year = document.getElementById('billYear').value;
-    const month2 = document.getElementById('billMonth2').value;
-    const year2 = document.getElementById('billYear2').value;
-    const tenant = document.getElementById('tenantName').value;
-
-    if (!data.curr || data.curr <= 0) {
-      alert("Please enter current meter reading!");
-      return;
-    }
-    if (data.twoMonthMode && (!data.curr2 || data.curr2 <= 0)) {
-      alert("Please enter 2nd month new meter reading!");
-      return;
-    }
-
-    document.getElementById('cloudStatus').textContent = "● Saving to Cloud...";
-
-    const periodLabel = data.twoMonthMode ? `${month} ${year} & ${month2} ${year2}` : `${month} ${year}`;
-    const docKey = data.twoMonthMode ? `${currentUser.uid}_tenant_${year}_${month}_${year2}_${month2}` : `${currentUser.uid}_tenant_${year}_${month}`;
-
-    const record = {
-      userId: currentUser.uid,
-      tenantName: tenant,
-      month: month,
-      year: year,
-      twoMonthMode: !!data.twoMonthMode,
-      month2: data.twoMonthMode ? month2 : "",
-      year2: data.twoMonthMode ? year2 : "",
-      periodLabel: periodLabel,
-      prevReading: data.prev,
-      currReading: data.curr,
-      prevReading2: data.prev2 || 0,
-      currReading2: data.curr2 || 0,
-      prevPhoto: prevPhotoData || "",
-      currPhoto: currPhotoData || "",
-      prevPhoto2: data.twoMonthMode ? (prevPhotoData2 || "") : "",
-      currPhoto2: data.twoMonthMode ? (currPhotoData2 || "") : "",
-      rate: data.rate,
-      units: data.units,
-      units1: data.units1,
-      units2: data.units2 || 0,
-      elecTotal: data.elecTotal,
-      elecTotal1: data.elecTotal1,
-      elecTotal2: data.elecTotal2 || 0,
-      baseRent: data.rent,
-      rentPaid: !!data.rentPaid,
-      baseRent2: data.rent2 || 0,
-      rentPaid2: !!data.rentPaid2,
-      extraCharge: data.extra,
-      prevPending: data.prevPending,
-      grandTotal: data.grandTotal,
+    const periodLabel = two ? `${month} ${year} & ${month2} ${year2}` : `${month} ${year}`;
+    db.collection('userTrackers').doc(key).set({
+      userId: currentUser.uid, tenantName: $('tenantName').value,
+      month, year, twoMonthMode: two, month2, year2, periodLabel,
+      prevReading: d.prev, currReading: d.curr, prevReading2: d.prev2, currReading2: d.curr2,
+      prevPhoto: prevPhotoData, currPhoto: currPhotoData,
+      prevPhoto2: two ? prevPhotoData2 : '', currPhoto2: two ? currPhotoData2 : '',
+      rate: d.rate, units: d.units, units1: d.units1, units2: d.units2,
+      elecTotal: d.elecTotal, elecTotal1: d.elecTotal1, elecTotal2: d.elecTotal2,
+      baseRent: d.rent, rentPaid: d.rentPaid, baseRent2: d.rent2, rentPaid2: d.rentPaid2,
+      extraCharge: d.extra, prevPending: d.prevPending, grandTotal: d.grandTotal,
+      paid: !!(old && old.paid && old.grandTotal === d.grandTotal),
       timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => alert(`Bill for ${periodLabel} saved. You can share it now.`))
+      .catch(err => alert('Error saving: ' + err.message));
+  };
+
+  window.togglePaid = function (id) {
+    db.collection('userTrackers').doc(id).update({ paid: !cachedRecords[id].paid })
+      .catch(err => alert('Error: ' + err.message));
+  };
+
+  window.deleteCloudRecord = function (id) {
+    if (confirm('Delete this bill record from cloud?'))
+      db.collection('userTrackers').doc(id).delete().catch(err => alert('Error deleting: ' + err.message));
+  };
+
+  const listen = window.listenToCloudRecords;
+  window.listenToCloudRecords = function () {
+    filled = false;
+    listen();
+    const stopMain = unsubscribeListener;
+    const stopExtra = db.collection('userTrackers').where('userId', '==', currentUser.uid).onSnapshot(() => {
+      document.querySelectorAll('#historyBody .action-btn-group').forEach(group => {
+        if (group.querySelector('.paid-btn')) return;
+        const id = group.querySelector('button').getAttribute('onclick').split("'")[1];
+        if (!cachedRecords[id]) return;
+        const b = document.createElement('button');
+        b.className = 'btn-tbl-action paid-btn';
+        b.textContent = cachedRecords[id].paid ? 'Paid ✓' : 'Mark Paid';
+        b.onclick = () => togglePaid(id);
+        group.prepend(b);
+      });
+      if (!filled) { filled = true; if (!$('currReading').value) startNewBill(); }
+      else if (autoPending) fillPending();
+    }, err => alert('Could not load history: ' + err.message));
+    unsubscribeListener = () => { stopMain(); stopExtra(); };
+  };
+
+  const view = window.viewOldRecord;
+  window.viewOldRecord = function (id) {
+    autoPending = false;
+    $('prevReading2').dataset.edited = '1';
+    view(id);
+  };
+
+  const send = window.buildAndOpenWhatsApp;
+  window.buildAndOpenWhatsApp = function (...a) {
+    const digits = a[10].replace(/\D/g, '');
+    a[10] = digits.length === 10 ? '91' + digits : digits;
+    const open = window.open;
+    window.open = (url, target) => {
+      const [base, text] = url.split('?text=');
+      const msg = decodeURIComponent(text)
+        .replace(/👉[\s\S]*?(?=📱)/, '')
+        .replace(/_Note:[\s\S]*$/, '_Thank you!_');
+      return open.call(window, base + '?text=' + encodeURIComponent(msg), target);
     };
+    try { send(...a); } finally { window.open = open; }
+  };
 
-    db.collection('userTrackers').doc(docKey).set(record)
-      .then(() => {
-        document.getElementById('cloudStatus').textContent = "● Synced & Online";
-        alert(`Bill for ${periodLabel} saved successfully!`);
-        document.getElementById('prevReading').value = data.twoMonthMode ? data.curr2 : data.curr;
-        document.getElementById('currReading').value = "";
-        document.getElementById('prevImgPreview').style.display = 'none';
-        document.getElementById('currImgPreview').style.display = 'none';
-        document.getElementById('prevImgPreview2').style.display = 'none';
-        document.getElementById('currImgPreview2').style.display = 'none';
-        prevPhotoData = ""; currPhotoData = ""; prevPhotoData2 = ""; currPhotoData2 = "";
-        document.getElementById('prevReading2').value = "";
-        document.getElementById('currReading2').value = "";
-        document.getElementById('rentPaid').checked = false;
-        document.getElementById('rentPaid2').checked = false;
-        document.getElementById('twoMonthMode').checked = false;
-        document.getElementById('month2Section').style.display = 'none';
-        document.getElementById('prevPending').value = 0;
-        calcTotal();
-      })
-      .catch(err => {
-        alert("Error saving: " + err.message);
-      });
-  }
+  window.resetPassword = function () {
+    const email = $('authEmail').value.trim(), out = $('authError');
+    out.style.color = '#ef4444';
+    if (!email) return out.textContent = 'Enter your email above, then tap Forgot Password.';
+    auth.sendPasswordResetEmail(email).then(() => {
+      out.style.color = '#10b981';
+      out.textContent = 'Password reset link sent to ' + email + '. Check spam too.';
+    }).catch(err => out.textContent = err.message);
+  };
 
-  function listenToCloudRecords() {
-    if (!currentUser) return;
-    if (unsubscribeListener) unsubscribeListener();
+  try { $('tenantPhone').value = localStorage.getItem('tenantPhone') || ''; } catch (e) {}
+  $('tenantPhone').addEventListener('input', e => { try { localStorage.setItem('tenantPhone', e.target.value); } catch (x) {} });
+  $('prevReading2').addEventListener('input', e => e.target.dataset.edited = e.target.value ? '1' : '');
+  $('prevPending').addEventListener('input', () => autoPending = false);
 
-    unsubscribeListener = db.collection('userTrackers')
-      .where("userId", "==", currentUser.uid)
-      .onSnapshot((snapshot) => {
-        const tbody = document.getElementById('historyBody');
-        tbody.innerHTML = '';
-        
-        let docs = [];
-        cachedRecords = {};
-
-        snapshot.forEach(doc => {
-          const item = { id: doc.id, ...doc.data() };
-          docs.push(item);
-          cachedRecords[doc.id] = item;
-        });
-
-        docs.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
-        document.getElementById('recordCount').textContent = `${docs.length} Bills Saved`;
-
-        if (docs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--sub);">No bills saved in cloud yet.</td></tr>';
-          return;
-        }
-
-        if (!document.getElementById('prevReading').value && (docs[0].currReading2 || docs[0].currReading)) {
-          document.getElementById('prevReading').value = docs[0].twoMonthMode && docs[0].currReading2 ? docs[0].currReading2 : docs[0].currReading;
-          calcTotal();
-        }
-
-        docs.forEach(item => {
-          const tr = document.createElement('tr');
-          const proofThumbs = `
-            ${item.prevPhoto ? `<img src="${item.prevPhoto}" class="thumb-icon" title="Old Meter" onclick="window.open('${item.prevPhoto}')">` : ''}
-            ${item.currPhoto ? `<img src="${item.currPhoto}" class="thumb-icon" title="New Meter" onclick="window.open('${item.currPhoto}')">` : ''}
-            ${!item.prevPhoto && !item.currPhoto ? '<span style="color:var(--sub);">-</span>' : ''}
-          `;
-
-          tr.innerHTML = `
-            <td><strong>${item.periodLabel}</strong></td>
-            <td>${item.prevReading} → ${item.currReading}${item.twoMonthMode ? `<div style="font-size:10px; color:#f59e0b;">+ ${item.prevReading2} → ${item.currReading2}</div>` : ''}</td>
-            <td>${item.units} u</td>
-            <td>${proofThumbs}</td>
-            <td style="color:var(--accent); font-weight:bold;">₹${item.grandTotal.toLocaleString('en-IN')}${item.rentPaid ? '<div style="font-size:10px; color:#94a3b8; font-weight:600;">Rent Paid ✓</div>' : ''}${item.prevPending > 0 ? `<div style="font-size:10px; color:#f59e0b; font-weight:600;">+₹${Number(item.prevPending).toLocaleString('en-IN')} Baaki</div>` : ''}</td>
-            <td>
-              <div class="action-btn-group">
-                <button class="btn-tbl-action" onclick="viewOldRecord('${item.id}')" title="Load in Form">👁️ View</button>
-                <button class="btn-tbl-action btn-tbl-wa" onclick="sendOldBillWhatsApp('${item.id}')" title="Resend on WhatsApp">📲 Send</button>
-                <button class="btn-del" onclick="deleteCloudRecord('${item.id}')" title="Delete">✕</button>
-              </div>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      });
-  }
-
-  function viewOldRecord(docId) {
-    const item = cachedRecords[docId];
-    if (!item) return;
-
-    if (item.month) document.getElementById('billMonth').value = item.month;
-    if (item.year) document.getElementById('billYear').value = item.year;
-    if (item.tenantName) document.getElementById('tenantName').value = item.tenantName;
-    document.getElementById('prevReading').value = item.prevReading || 0;
-    document.getElementById('currReading').value = item.currReading || 0;
-    document.getElementById('unitRate').value = item.rate || 8.5;
-    document.getElementById('baseRent').value = item.baseRent || 0;
-    document.getElementById('rentPaid').checked = !!item.rentPaid;
-    document.getElementById('extraCharge').value = item.extraCharge || 0;
-    document.getElementById('prevPending').value = item.prevPending || 0;
-
-    const prevEl = document.getElementById('prevImgPreview');
-    if (item.prevPhoto) {
-      prevEl.src = item.prevPhoto;
-      prevEl.style.display = 'block';
-      prevPhotoData = item.prevPhoto;
-    } else {
-      prevEl.style.display = 'none';
-      prevPhotoData = "";
-    }
-
-    const currEl = document.getElementById('currImgPreview');
-    if (item.currPhoto) {
-      currEl.src = item.currPhoto;
-      currEl.style.display = 'block';
-      currPhotoData = item.currPhoto;
-    } else {
-      currEl.style.display = 'none';
-      currPhotoData = "";
-    }
-
-    const is2m = !!item.twoMonthMode;
-    document.getElementById('twoMonthMode').checked = is2m;
-    document.getElementById('month2Section').style.display = is2m ? 'block' : 'none';
-    if (is2m) {
-      if (item.month2) document.getElementById('billMonth2').value = item.month2;
-      if (item.year2) document.getElementById('billYear2').value = item.year2;
-      document.getElementById('prevReading2').value = item.prevReading2 || 0;
-      document.getElementById('currReading2').value = item.currReading2 || 0;
-      document.getElementById('baseRent2').value = item.baseRent2 || 0;
-      document.getElementById('rentPaid2').checked = !!item.rentPaid2;
-      const p2El = document.getElementById('prevImgPreview2');
-      if (item.prevPhoto2) { p2El.src = item.prevPhoto2; p2El.style.display = 'block'; prevPhotoData2 = item.prevPhoto2; }
-      else { p2El.style.display = 'none'; prevPhotoData2 = ""; }
-      const c2El = document.getElementById('currImgPreview2');
-      if (item.currPhoto2) { c2El.src = item.currPhoto2; c2El.style.display = 'block'; currPhotoData2 = item.currPhoto2; }
-      else { c2El.style.display = 'none'; currPhotoData2 = ""; }
-    }
-
-    calcTotal();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function deleteCloudRecord(docId) {
-    if (confirm("Delete this bill record from cloud?")) {
-      db.collection('userTrackers').doc(docId).delete();
-    }
-  }
-
-  function sendOldBillWhatsApp(docId) {
-    const item = cachedRecords[docId];
-    if (!item) return;
-
-    const phone = document.getElementById('tenantPhone').value.trim();
-    buildAndOpenWhatsApp(
-      item.periodLabel,
-      item.tenantName || "Tenant",
-      item.prevReading,
-      item.currReading,
-      item.twoMonthMode ? (item.units1 ?? item.units) : item.units,
-      item.rate,
-      item.twoMonthMode ? (item.elecTotal1 ?? item.elecTotal) : item.elecTotal,
-      item.baseRent,
-      item.extraCharge,
-      item.grandTotal,
-      phone,
-      !!item.rentPaid,
-      item.prevPending || 0,
-      item.twoMonthMode ? {
-        m1Label: `${item.month} ${item.year}`,
-        m2Label: `${item.month2} ${item.year2}`,
-        prev2: item.prevReading2,
-        curr2: item.currReading2,
-        units2: item.units2,
-        elecTotal2: item.elecTotal2,
-        rent2: item.baseRent2,
-        rentPaid2: !!item.rentPaid2,
-        totalUnits: item.units,
-        totalElec: item.elecTotal
-      } : null
-    );
-  }
-
-  function sendWhatsApp() {
-    const data = calcTotal();
-    const month = document.getElementById('billMonth').value;
-    const year = document.getElementById('billYear').value;
-    const month2 = document.getElementById('billMonth2').value;
-    const year2 = document.getElementById('billYear2').value;
-    const tenant = document.getElementById('tenantName').value || "Tenant";
-    const phone = document.getElementById('tenantPhone').value.trim();
-    const period = data.twoMonthMode ? `${month} ${year} & ${month2} ${year2}` : `${month} ${year}`;
-
-    buildAndOpenWhatsApp(
-      period,
-      tenant,
-      data.prev,
-      data.curr,
-      data.twoMonthMode ? data.units1 : data.units,
-      data.rate,
-      data.twoMonthMode ? data.elecTotal1 : data.elecTotal,
-      data.rent,
-      data.extra,
-      data.grandTotal,
-      phone,
-      data.rentPaid,
-      data.prevPending,
-      data.twoMonthMode ? {
-        m1Label: `${month} ${year}`,
-        m2Label: `${month2} ${year2}`,
-        prev2: data.prev2,
-        curr2: data.curr2,
-        units2: data.units2,
-        elecTotal2: data.elecTotal2,
-        rent2: data.rent2,
-        rentPaid2: data.rentPaid2,
-        totalUnits: data.units,
-        totalElec: data.elecTotal
-      } : null
-    );
-  }
-
-  function buildAndOpenWhatsApp(period, tenant, prev, curr, units, rate, elecTotal, rent, extra, grandTotal, phone, rentPaid, prevPending, twoMonth) {
-    // Direct tap-to-pay link (Opens PhonePe / GPay / Paytm automatically)
-    const directPayLink = `https://upiqr.in/pay/9413159195@ybl?am=${grandTotal}`;
-
-    let bodySection = '';
-    if (twoMonth) {
-      const r1Due = rentPaid ? 0 : rent;
-      const r2Due = twoMonth.rentPaid2 ? 0 : twoMonth.rent2;
-      const totalRentDue = r1Due + r2Due;
-      bodySection = `⚡ *${twoMonth.m1Label}:*
-• Reading: ${prev} → ${curr} (*${units} units*)
-• Electricity (₹${rate}/u): *₹${elecTotal.toLocaleString('en-IN')}*
-• Room Rent: ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}
-
-⚡ *${twoMonth.m2Label}:*
-• Reading: ${twoMonth.prev2} → ${twoMonth.curr2} (*${twoMonth.units2} units*)
-• Electricity (₹${rate}/u): *₹${twoMonth.elecTotal2.toLocaleString('en-IN')}*
-• Room Rent: ${twoMonth.rentPaid2 ? `~₹${twoMonth.rent2.toLocaleString('en-IN')}~ *(Paid ✓)*` : `₹${twoMonth.rent2.toLocaleString('en-IN')}`}
-
-📊 *2-Month Combined Summary:*
-• Total Units: *${twoMonth.totalUnits} units* (₹${twoMonth.totalElec.toLocaleString('en-IN')})
-• Total Room Rent Due: *₹${totalRentDue.toLocaleString('en-IN')}*`;
-    } else {
-      bodySection = `⚡ *Submeter Electricity:*
-• Previous Reading: ${prev}
-• Current Reading: ${curr}
-• Units Consumed: *${units} units*
-• Rate per Unit: ₹${rate}
-• Electricity Amount: *₹${elecTotal.toLocaleString('en-IN')}*
-
-🏠 *Room Rent:* ${rentPaid ? `~₹${rent.toLocaleString('en-IN')}~ *(Already Paid ✓)*` : `₹${rent.toLocaleString('en-IN')}`}`;
-    }
-
-    const message = 
-`*RENT & ELECTRICITY BILL - ${period.toUpperCase()}* 🏠
---------------------------------
-Hello *${tenant}*,
-
-Billing details for *${period}*:
-
-${bodySection}
-${extra > 0 ? `\n➕ *Extra / Other:* ₹${extra.toLocaleString('en-IN')}` : ''}${prevPending > 0 ? `\n⏳ *Previous Pending (Baaki):* ₹${Number(prevPending).toLocaleString('en-IN')}` : ''}
---------------------------------
-💰 *TOTAL PAYABLE: ₹${grandTotal.toLocaleString('en-IN')}*
---------------------------------
-👉 *Direct Pay Link (Tap to Open PhonePe / GPay):*
-${directPayLink}
-
-📱 *Bank / UPI Details:*
-Name: *NAND LAL KUMAWAT*
-Bank: *State Bank of India (SBI)*
-UPI ID: *9413159195@ybl*
-Number: *9413159195*
-
-_Note: Sub-meter photo proof has been logged in the system. Thank you!_`;
-
-    const encodedMsg = encodeURIComponent(message);
-    let waUrl = `https://wa.me/?text=${encodedMsg}`;
-    if (phone) {
-      const cleanPhone = phone.replace(/[^0-9]/g, '');
-      waUrl = `https://wa.me/${cleanPhone}?text=${encodedMsg}`;
-    }
-
-    window.open(waUrl, '_blank');
-  }
-
-  calcTotal();
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-print';
+  btn.textContent = '➕ Start Next Bill';
+  btn.onclick = startNewBill;
+  document.querySelector('.btn-group').appendChild(btn);
+})();
 </script>
-</body>
-</html>
